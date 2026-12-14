@@ -4,5 +4,6 @@
   "description": "Self-hosted code quality and security analysis, with Postgres",
   "category": "Other",
   "image": "https://raw.githubusercontent.com/two-workspaces/sonarqube/main/icon.svg",
-  "id": "dbf240fa-a51c-44b7-8f66-b94a2dea5185"
+  "id": "dbf240fa-a51c-44b7-8f66-b94a2dea5185",
+  "held": "SonarSource's trademark guidelines (sonarsource.com/trademark-use/) bar a Sonar mark in titles, product names and as a noun, with no permission route, and the bundled analyzers' SSAL allows only a non-competitive purpose; owner's call (2026-12-14)"
 }
