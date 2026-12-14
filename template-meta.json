@@ -1,0 +1,7 @@
+{
+  "name": "SonarQube",
+  "short_name": "SonarQube Server",
+  "description": "Code quality and security analysis server with Postgres",
+  "category": "Other",
+  "image": "https://raw.githubusercontent.com/two-workspaces/sonarqube/main/icon.svg"
+}

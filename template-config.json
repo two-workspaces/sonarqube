@@ -1,0 +1,160 @@
+{
+  "buckets": {},
+  "services": {
+    "c5e842d7-b242-42b0-99ec-229c768d023f": {
+      "icon": "https://raw.githubusercontent.com/two-workspaces/sonarqube/main/icon.svg",
+      "name": "SonarQube",
+      "build": {
+        "dockerfilePath": "Dockerfile"
+      },
+      "deploy": {
+        "startCommand": null,
+        "healthcheckPath": "/api/system/status",
+        "restartPolicyType": "ON_FAILURE",
+        "restartPolicyMaxRetries": 10,
+        "requiredMountPath": "/opt/sonarqube/data"
+      },
+      "source": {
+        "repo": "https://github.com/two-workspaces/sonarqube",
+        "rootDirectory": null
+      },
+      "networking": {
+        "serviceDomains": {
+          "<hasDomain>:9000": {
+            "port": 9000
+          }
+        },
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "d5bf9cb7-ce59-4836-95dd-30d92d531537": {
+          "mountPath": "/opt/sonarqube/data"
+        }
+      },
+      "variables": {
+        "PORT": {
+          "defaultValue": "9000",
+          "description": "Port SonarQube listens on; leave it at 9000.",
+          "isOptional": false
+        },
+        "SONAR_ADMIN_PASSWORD": {
+          "defaultValue": "${{secret(24, \"abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789\")}}-Sq9",
+          "description": "Password of the admin account (login: admin), generated at deploy. Set on the first start, before SonarQube opens to the internet; change it later under My Account, Security.",
+          "isOptional": false
+        },
+        "SONAR_CORE_SERVERBASEURL": {
+          "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
+          "description": "Public address of SonarQube, used in links, badges and pull request decoration. On a custom domain, set it to https://your-domain and redeploy.",
+          "isOptional": false
+        },
+        "SONAR_JDBC_URL": {
+          "defaultValue": "jdbc:postgresql://${{Postgres.PGHOST}}:${{Postgres.PGPORT}}/${{Postgres.PGDATABASE}}",
+          "description": "JDBC address of the bundled Postgres on the private network; leave as is.",
+          "isOptional": false
+        },
+        "SONAR_JDBC_USERNAME": {
+          "defaultValue": "${{Postgres.PGUSER}}",
+          "description": "Database user; wired to the bundled Postgres, leave as is.",
+          "isOptional": false
+        },
+        "SONAR_JDBC_PASSWORD": {
+          "defaultValue": "${{Postgres.PGPASSWORD}}",
+          "description": "Database password; wired to the bundled Postgres, leave as is.",
+          "isOptional": false
+        },
+        "RAILWAY_HEALTHCHECK_TIMEOUT_SEC": {
+          "defaultValue": "600",
+          "description": "SonarQube takes one to three minutes to start its web server, compute engine and search index.",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "30",
+          "description": "Time SonarQube gets to stop its search index cleanly on a redeploy.",
+          "isOptional": false
+        }
+      }
+    },
+    "e1eaa045-4f6e-4ffa-8c34-f959ab4f0c0d": {
+      "icon": "https://devicons.railway.com/i/postgresql.svg",
+      "name": "Postgres",
+      "build": {},
+      "deploy": {
+        "requiredMountPath": "/var/lib/postgresql/data"
+      },
+      "source": {
+        "image": "ghcr.io/railwayapp-templates/postgres-ssl:17"
+      },
+      "networking": {
+        "serviceDomains": {},
+        "tcpProxies": {}
+      },
+      "volumeMounts": {
+        "05051b72-4887-4536-929a-a55928487ee8": {
+          "mountPath": "/var/lib/postgresql/data"
+        }
+      },
+      "variables": {
+        "PGDATA": {
+          "defaultValue": "/var/lib/postgresql/data/pgdata",
+          "description": "Location where the database will be initialized",
+          "isOptional": false
+        },
+        "PGHOST": {
+          "defaultValue": "${{RAILWAY_PRIVATE_DOMAIN}}",
+          "description": "Railway Private Domain Name.",
+          "isOptional": false
+        },
+        "PGPORT": {
+          "defaultValue": "5432",
+          "description": "Port to connect to Postgres.",
+          "isOptional": false
+        },
+        "PGUSER": {
+          "defaultValue": "${{ POSTGRES_USER }}",
+          "description": "Required variable for Data panel",
+          "isOptional": false
+        },
+        "PGDATABASE": {
+          "defaultValue": "${{POSTGRES_DB}}",
+          "description": "Required variable for the data panel.",
+          "isOptional": false
+        },
+        "PGPASSWORD": {
+          "defaultValue": "${{POSTGRES_PASSWORD}}",
+          "description": "Required variable for Data panel",
+          "isOptional": false
+        },
+        "POSTGRES_DB": {
+          "defaultValue": "sonarqube",
+          "description": "Default database created when image is started.",
+          "isOptional": false
+        },
+        "DATABASE_URL": {
+          "defaultValue": "postgresql://${{PGUSER}}:${{POSTGRES_PASSWORD}}@${{RAILWAY_PRIVATE_DOMAIN}}:5432/${{PGDATABASE}}",
+          "description": "URL to connect to Postgres database.",
+          "isOptional": false
+        },
+        "POSTGRES_USER": {
+          "defaultValue": "postgres",
+          "description": "User to connect to Postgres DB",
+          "isOptional": false
+        },
+        "SSL_CERT_DAYS": {
+          "defaultValue": "820",
+          "description": "SSL certificate expiry in days.",
+          "isOptional": true
+        },
+        "POSTGRES_PASSWORD": {
+          "defaultValue": "${{ secret(32, \"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ\") }}",
+          "description": "Password to connect to DB",
+          "isOptional": false
+        },
+        "RAILWAY_DEPLOYMENT_DRAINING_SECONDS": {
+          "defaultValue": "60",
+          "description": "Allow Postgres to cleanly shut down",
+          "isOptional": false
+        }
+      }
+    }
+  }
+}
