@@ -245,5 +245,8 @@ esac
 trim_pid=$!
 wait "$sq_pid"; rc=$?
 kill "$trim_pid" 2>/dev/null
+# Only a crash gets here (a redeploy's SIGTERM exits in stop_all): exit non-zero so Railway's
+# on-failure policy starts it again, even when SonarQube's launcher reports 0.
 log "SonarQube exited with code $rc"
+[ "$rc" = 0 ] && rc=1
 exit "$rc"
