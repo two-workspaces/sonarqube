@@ -43,12 +43,16 @@ stop_notice() {
     kill "$notice_pid" 2>/dev/null; wait "$notice_pid" 2>/dev/null; notice_pid=""
   fi
 }
-stop_sq() { # graceful stop: SIGINT makes SonarQube's launcher stop its three processes in order
+stop_sq() { # graceful stop: on SIGTERM SonarQube's launcher stops its three processes in order
+  # (not SIGINT: bash starts background commands with SIGINT ignored, and so does the JVM)
   [ -n "$sq_pid" ] || return 0
-  kill -INT "$sq_pid" 2>/dev/null
-  for _ in $(seq 90); do kill -0 "$sq_pid" 2>/dev/null || break; sleep 1; done
+  kill -TERM "$sq_pid" 2>/dev/null
+  for _ in $(seq 60); do kill -0 "$sq_pid" 2>/dev/null || break; sleep 1; done
   kill -KILL "$sq_pid" 2>/dev/null
   wait "$sq_pid" 2>/dev/null; sq_pid=""
+  # nothing may keep the search port or the data directory locked for the next start
+  for _ in $(seq 10); do pgrep -x java >/dev/null || break; sleep 1; done
+  pkill -KILL -x java 2>/dev/null
 }
 stop_all() { stop_sq; stop_notice; exit 0; }
 trap stop_all TERM INT
