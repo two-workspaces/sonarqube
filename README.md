@@ -8,7 +8,7 @@
 
 - **No default login.** SonarQube creates its admin account with the password `admin`. Here it starts on the first boot listening on localhost only, the template replaces that password with the generated `SONAR_ADMIN_PASSWORD`, and only then does SonarQube open on the public domain. Every page and API call requires signing in.
 - **Two services.** SonarQube (its web server, the compute engine that processes analysis reports and an embedded Elasticsearch) and Postgres, which holds projects, issues, history, users and tokens. The search indexes and plugins you install from the Marketplace sit on a volume, so redeploys don't rebuild or lose them.
-- **Sized for 2 GB.** Upstream's Java defaults need about 3 GB. The template tunes the three JVMs to run an analysis of a 120,000-line project in 2 GB.
+- **Sized for 2 GB.** Upstream's Java defaults need about 3 GB. The template tunes the JVMs to run an analysis of a 120,000-line project in 2 GB, and drops the file cache SonarQube leaves after starting, which Railway's memory graph would otherwise show as another gigabyte.
 - **Upgrades that finish themselves.** A new SonarQube version usually needs a database migration, which normally waits for an admin to open `/setup`. The template starts it on boot.
 - **A clear page instead of a crash loop.** If the database settings are wrong, Postgres doesn't answer, the admin password doesn't meet SonarQube's rules or the service has less than 2 GB of memory, the domain shows a page that says what to fix.
 
@@ -62,7 +62,9 @@ Maven, Gradle and .NET projects use their own scanners (`mvn sonar:sonar`, the `
 
 **Custom domain.** Add it to the SonarQube service, set `SONAR_CORE_SERVERBASEURL` to `https://your-domain` and redeploy. It is used in links, badges and emails.
 
-**Memory.** SonarQube runs four Java processes. Measured on Railway: about 1.3 GB at rest and 1.5 GB peak while processing an analysis of a 120,000-line project; Postgres stays near 0.1 GB. The service needs 2 GB, so it doesn't run on Railway's Free or Trial plans; below 2 GB it shows what to change instead of being killed in a loop. For very large projects, raise the compute engine's heap with a service variable such as `SONAR_CE_JAVAOPTS=-Xmx1g -Xms64m -XX:+UseSerialGC` (and the service's memory with it).
+**Memory.** SonarQube runs four Java processes. Measured on Railway with the service capped at 2 GB and 2 vCPU: about 0.9 GB at rest, and about 1.1 GB while processing an analysis of Django (120,000 lines of Python, 12 seconds on the server). Postgres shows about 0.3 to 0.45 GB on the graph, most of it cache. SonarQube leaves about 1 GB of file cache behind when it starts, which Railway's memory graph counts; the template drops it a few minutes after each start, so the graph shows what the processes use. The service needs 2 GB, so it doesn't run on Railway's Free or Trial plans; below 2 GB it shows what to change instead of being killed in a loop. For very large projects, raise the compute engine's heap with a service variable such as `SONAR_CE_JAVAOPTS=-Xmx1g -Xms64m -XX:+UseSerialGC` (and the service's memory with it).
+
+**Telemetry.** SonarQube shares anonymous usage statistics with SonarSource by default; set `SONAR_TELEMETRY_ENABLE=false` on the SonarQube service to turn it off.
 
 **Email.** Notifications go out over SMTP (**Administration**, **Configuration**, **Email**); Railway opens outbound SMTP on the Pro plan only.
 
