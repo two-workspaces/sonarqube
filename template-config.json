@@ -44,7 +44,7 @@
         },
         "SONAR_CORE_SERVERBASEURL": {
           "defaultValue": "https://${{RAILWAY_PUBLIC_DOMAIN}}",
-          "description": "Public address of SonarQube, used in links, badges and pull request decoration. On a custom domain, set it to https://your-domain and redeploy.",
+          "description": "Public address of SonarQube, used in links, badges and emails. On a custom domain, set it to https://your-domain and redeploy.",
           "isOptional": false
         },
         "SONAR_JDBC_URL": {

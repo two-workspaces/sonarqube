@@ -56,7 +56,7 @@ In GitHub Actions, add `SONAR_HOST_URL` and `SONAR_TOKEN` as repository secrets 
 
 Maven, Gradle and .NET projects use their own scanners (`mvn sonar:sonar`, the `org.sonarqube` Gradle plugin, `dotnet sonarscanner`) with the same URL and token. The results appear on the project's page a few seconds after the scanner finishes.
 
-**Community Build limits.** This is SonarQube's free edition: it analyses the main branch of each project (no branch analysis or pull request decoration, which are paid features) and has no limit on lines of code or users.
+**Community Build.** This is SonarQube's free edition, with no limit on lines of code or users. SonarSource's commercial editions add features such as analysing more than one branch per project.
 
 **Users.** There's no public sign-up: the admin adds accounts under **Administration**, **Security**, **Users**, or connects GitHub, GitLab or SAML sign-in under **Administration**, **Authentication**.
 
