@@ -54,7 +54,8 @@ stop_sq() { # graceful stop: on SIGTERM SonarQube's launcher stops its three pro
   for _ in $(seq 10); do pgrep -x java >/dev/null || break; sleep 1; done
   pkill -KILL -x java 2>/dev/null
 }
-stop_all() { stop_sq; stop_notice; exit 0; }
+trim_pid=""
+stop_all() { [ -n "$trim_pid" ] && kill "$trim_pid" 2>/dev/null; stop_sq; stop_notice; exit 0; }
 trap stop_all TERM INT
 
 hold() { # title, body: show the notice until the next deploy
@@ -225,6 +226,18 @@ case $rc in
   1) sq_pid=""; died ;;
   2) log "SonarQube hasn't reported itself up after ${START_WAIT_SEC} seconds; leaving it running" ;;
 esac
+# Railway's memory graph (and bill) counts the kernel's file cache. SonarQube copies its ~300 MB
+# of plugins into data/web and temp/ on every start, which leaves about 0.6 GB of cache that
+# nothing reads again; drop it a few minutes after the start and every 15 minutes (the search
+# index's cache in data/es9 is kept). Unprivileged: dd's nocache is posix_fadvise(DONTNEED).
+( sleep 180
+  while :; do
+    sync
+    nice -n 19 find "$DATA/web" "$SQ/temp" "$SQ/logs" -type f -exec dd if={} iflag=nocache count=0 status=none \; 2>/dev/null
+    sleep 900
+  done ) &
+trim_pid=$!
 wait "$sq_pid"; rc=$?
+kill "$trim_pid" 2>/dev/null
 log "SonarQube exited with code $rc"
 exit "$rc"
