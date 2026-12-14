@@ -24,16 +24,17 @@ export PORT="${PORT:-9000}"
 cd "$SQ" || exit 1
 
 log() { echo "[railway] $*"; }
-as_sq() { # run as the image's sonarqube user (Elasticsearch refuses root)
-  if [ "$(id -u)" = 0 ]; then setpriv --reuid=sonarqube --regid=0 --clear-groups --inh-caps=-all -- "$@"; else "$@"; fi
-}
+# Run as the image's sonarqube user (Elasticsearch refuses root). An array, not a function, so
+# "${AS_SQ[@]}" cmd & gives the command's own pid in $! and signals reach it.
+AS_SQ=()
+[ "$(id -u)" = 0 ] && AS_SQ=(setpriv --reuid=sonarqube --regid=0 --clear-groups --inh-caps=-all --)
 notice_pid=""
 sq_pid=""
 
 show_notice() { # title, body (paragraphs separated by blank lines)
   printf '%s\n%s\n' "$1" "$2" > "$NOTICE"
   if [ -z "$notice_pid" ] || ! kill -0 "$notice_pid" 2>/dev/null; then
-    as_sq perl "$R/notice.pl" "$NOTICE" "$PORT" &
+    "${AS_SQ[@]}" perl "$R/notice.pl" "$NOTICE" "$PORT" &
     notice_pid=$!
   fi
 }
@@ -111,7 +112,7 @@ rm -f "$SQ"/temp/*.pid 2>/dev/null
 
 # 3. Database.
 JDBC_JAR=$(ls "$SQ"/lib/jdbc/postgresql/postgresql-*.jar 2>/dev/null | head -1)
-db_check() { as_sq java -Xmx32m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp "$R:$JDBC_JAR" DbCheck 2>&1; }
+db_check() { "${AS_SQ[@]}" java -Xmx32m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp "$R:$JDBC_JAR" DbCheck 2>&1; }
 waited=0
 while :; do
   res=$(db_check); rc=$?
@@ -147,7 +148,7 @@ if [ "$state" != ready ]; then
   pw="${SONAR_ADMIN_PASSWORD:-}"
   if [ "${#pw}" -lt 12 ] || ! printf '%s' "$pw" | grep -q '[A-Z]' || ! printf '%s' "$pw" | grep -q '[a-z]' \
      || ! printf '%s' "$pw" | grep -q '[0-9]' || ! printf '%s' "$pw" | grep -q '[^A-Za-z0-9]'; then
-    hold "SonarQube needs a stronger admin password" "The admin account still has SonarQube's default password, and SONAR_ADMIN_PASSWORD can't replace it: SonarQube requires at least 12 characters with an uppercase letter, a lowercase letter, a digit and a special character. SonarQube has not been started, so nobody can sign in with the default.
+    hold "SonarQube needs a stronger admin password" "SonarQube creates its admin account with the password \"admin\", and the template replaces it with SONAR_ADMIN_PASSWORD before anyone can reach it. That variable can't be used: SonarQube requires at least 12 characters with an uppercase letter, a lowercase letter, a digit and a special character. SonarQube has not been started, so nobody can sign in with the default.
 
 Set SONAR_ADMIN_PASSWORD to such a password (the template generates one) and redeploy."
   fi
@@ -156,7 +157,7 @@ fi
 opts=(-Dsonar.log.console=true)
 [ -n "$base" ] && opts+=("-Dsonar.core.serverBaseURL=${base%/}")
 start_sq() { # host port
-  as_sq java $SONAR_LAUNCHER_JAVAOPTS -jar "$SQ/lib/sonarqube.jar" "${opts[@]}" \
+  "${AS_SQ[@]}" java $SONAR_LAUNCHER_JAVAOPTS -jar "$SQ/lib/sonarqube.jar" "${opts[@]}" \
     "-Dsonar.web.host=$1" "-Dsonar.web.port=$2" &
   sq_pid=$!
 }

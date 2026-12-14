@@ -3,5 +3,6 @@
   "short_name": "SonarQube Server",
   "description": "Code quality and security analysis server with Postgres",
   "category": "Other",
-  "image": "https://raw.githubusercontent.com/two-workspaces/sonarqube/main/icon.svg"
+  "image": "https://raw.githubusercontent.com/two-workspaces/sonarqube/main/icon.svg",
+  "id": "dbf240fa-a51c-44b7-8f66-b94a2dea5185"
 }
