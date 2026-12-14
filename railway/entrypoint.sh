@@ -91,6 +91,10 @@ Fix the variable and redeploy." ;;
 esac
 
 base="${SONAR_CORE_SERVERBASEURL:-}"
+case "$base" in https://|http://)  # the service has no public domain yet: leave the setting alone
+  log "warning: SONAR_CORE_SERVERBASEURL has no host (no public domain?); links in SonarQube use its default"
+  base=""; unset SONAR_CORE_SERVERBASEURL ;;  # SonarQube would read the variable itself
+esac
 if [ -n "$base" ] && ! printf '%s' "$base" | grep -Eq '^https?://[^/[:space:]]+[^[:space:]]*$'; then
   hold "SonarQube's address is not a web address" "SONAR_CORE_SERVERBASEURL is \`$base\`. It must be the full address of this server, such as \`https://sonar.example.com\`. With the Railway domain it is \`https://\${{RAILWAY_PUBLIC_DOMAIN}}\`; if the service has no public domain, generate one under Settings, Networking.
 
@@ -226,14 +230,16 @@ case $rc in
   1) sq_pid=""; died ;;
   2) log "SonarQube hasn't reported itself up after ${START_WAIT_SEC} seconds; leaving it running" ;;
 esac
-# Railway's memory graph (and bill) counts the kernel's file cache. SonarQube copies its ~300 MB
-# of plugins into data/web and temp/ on every start, which leaves about 0.6 GB of cache that
-# nothing reads again; drop it a few minutes after the start and every 15 minutes (the search
-# index's cache in data/es9 is kept). Unprivileged: dd's nocache is posix_fadvise(DONTNEED).
+# Railway's memory graph (and bill) counts the kernel's file cache. A start reads the image's
+# jars (~0.5 GB) and copies ~300 MB of plugins into data/web and temp/, which leaves about 1 GB
+# of cache that nothing needs: the graph shows ~1.9 GB where the processes use ~0.9 GB. Drop it
+# a few minutes after the start and every 15 minutes (the search index's cache in data/es9 is
+# kept). Unprivileged: dd's nocache is posix_fadvise(DONTNEED); ~350 files, a quarter second.
 ( sleep 180
   while :; do
     sync
-    nice -n 19 find "$DATA/web" "$SQ/temp" "$SQ/logs" -type f -exec dd if={} iflag=nocache count=0 status=none \; 2>/dev/null
+    nice -n 19 find "$DATA/web" "$SQ/temp" "$SQ/lib" "$SQ/elasticsearch" "$SQ/web" /opt/java \
+      -type f -size +32k -exec dd if={} iflag=nocache count=0 status=none \; 2>/dev/null
     sleep 900
   done ) &
 trim_pid=$!
